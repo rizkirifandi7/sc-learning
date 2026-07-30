@@ -1,1 +1,1 @@
-console.log('App Core v1.0.0 - Development Environment');
+console.log('App Core v1.0.0 - Login Feature Active');
