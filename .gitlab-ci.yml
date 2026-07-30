@@ -1,0 +1,31 @@
+stages:
+  - build-and-push-testing
+
+# Job ini HANYA akan berjalan otomatis saat SRL melakukan push GIT TAG (seperti v1.0.0-rc.1)
+build_docker_image:
+  stage: build-and-push-testing
+  image: docker:24.0.5
+  services:
+    - docker:dind # Docker-in-Docker: Memungkinkan perintah 'docker build' berjalan di dalam runner GitLab
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v/' # Filter: Pipeline HANYA aktif jika tag diawali huruf 'v' (contoh: v1.0.0-rc.1)
+  script:
+    - echo "================================================="
+    - echo "1. LOGIN KE GITLAB CONTAINER REGISTRY"
+    - echo "================================================="
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+
+    - echo "================================================="
+    - echo "2. BUILD DOCKER IMAGE DENGAN TAG $CI_COMMIT_TAG"
+    - echo "================================================="
+    - docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG .
+
+    - echo "================================================="
+    - echo "3. PUSH IMAGE KE GITLAB REGISTRY INTERNAL"
+    - echo "================================================="
+    - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG
+
+    - echo "================================================="
+    - echo "4. CATAT SHA-256 DIGEST UNTUK DOKUMEN PROMOSI PROSES (PP)"
+    - echo "================================================="
+    - docker inspect --format='{{index .RepoDigests 0}}' $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG
